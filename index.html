@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Jogo da Memória 🃏</title>
+  <style>
+    body {
+      background-color: #064420;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 15px;
+    }
+
+    #game {
+      display: grid;
+      grid-template-columns: repeat(4, 120px);
+      grid-gap: 15px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .card {
+      width: 120px;
+      height: 170px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.3s;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    button {
+      background-color: #ffc107;
+      border: none;
+      padding: 10px 20px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+
+    button:hover {
+      background-color: #ffda47;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧠 Jogo da Memória - Cartas API</h1>
+  <div id="game">Carregando cartas...</div>
+  <button id="reset">🔄 Reiniciar</button>
+
+  <script>
+    const gameDiv = document.getElementById("game");
+    const resetBtn = document.getElementById("reset");
+    let deckId = null;
+    let firstCard = null;
+    let lock = false;
+
+    // Função para criar o baralho e montar o jogo
+    function iniciarJogo() {
+      gameDiv.innerHTML = "Carregando cartas...";
+      fetch("https://deckofcardsapi.com/api/deck/new/draw/?count=8")
+        .then(r => r.json())
+        .then(data => {
+          let cards = data.cards.map(c => ({
+            code: c.code,
+            image: c.image
+          }));
+
+          // duplicar as cartas pra formar pares
+          cards = [...cards, ...cards]
+            .sort(() => Math.random() - 0.5); // embaralhar
+
+          // montar o tabuleiro
+          gameDiv.innerHTML = "";
+          cards.forEach(card => {
+            const div = document.createElement("div");
+            div.className = "card";
+            div.dataset.code = card.code;
+            div.style.backgroundImage = "url('https://deckofcardsapi.com/static/img/back.png')";
+
+            div.onclick = () => {
+              if (lock || div.classList.contains("matched") || div === firstCard) return;
+              virarCarta(div, card.image);
+            };
+
+            gameDiv.appendChild(div);
+          });
+        });
+    }
+
+    function virarCarta(div, image) {
+      div.style.backgroundImage = `url('${image}')`;
+      if (!firstCard) {
+        firstCard = div;
+      } else {
+        lock = true;
+        if (firstCard.dataset.code === div.dataset.code) {
+          // par encontrado
+          firstCard.classList.add("matched");
+          div.classList.add("matched");
+          resetarSelecao();
+        } else {
+          // não combinou — vira de volta
+          setTimeout(() => {
+            div.style.backgroundImage = "url('https://deckofcardsapi.com/static/img/back.png')";
+            firstCard.style.backgroundImage = "url('https://deckofcardsapi.com/static/img/back.png')";
+            resetarSelecao();
+          }, 1000);
+        }
+      }
+    }
+
+    function resetarSelecao() {
+      firstCard = null;
+      lock = false;
+    }
+
+    resetBtn.onclick = iniciarJogo;
+
+    iniciarJogo(); // iniciar ao carregar
+  </script>
+</body>
+</html>
